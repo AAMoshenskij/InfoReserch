@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поисковая система - ЛР5</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-search"></i> Поисковая система</h1>
+            <p class="subtitle">Лабораторная работа 5 - Булев поиск</p>
+            
+            <div class="index-info">
+                <div class="info-card">
+                    <i class="fas fa-file-alt"></i>
+                    <div>
+                        <span class="info-label">Документов:</span>
+                        <span class="info-value">36372</span>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <i class="fas fa-words"></i>
+                    <div>
+                        <span class="info-label">Токенов:</span>
+                        <span class="info-value">{{ "{:,}".format(index_info.tokens|default(0)) }}</span>
+                    </div>
+                </div>
+                <div class="info-card">
+                    <i class="fas fa-calendar"></i>
+                    <div>
+                        <span class="info-label">Обновлено:</span>
+                        <span class="info-value">{{ index_info.date[:10]|default('Неизвестно') }}</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <div class="search-container">
+                <form action="/search" method="get" class="search-form">
+                    <div class="search-box">
+                        <input type="text" 
+                               name="q" 
+                               placeholder="Введите поисковый запрос..." 
+                               value="{{ query|default('') }}"
+                               autocomplete="off"
+                               autofocus>
+                        <button type="submit">
+                            <i class="fas fa-search"></i> Найти
+                        </button>
+                    </div>
+                    
+                    <div class="query-help">
+                        <p><strong>Поддерживаемые операторы:</strong></p>
+                        <ul>
+                            <li><code>пробел</code> или <code>&&</code> - логическое И</li>
+                            <li><code>||</code> - логическое ИЛИ</li>
+                            <li><code>!</code> - логическое НЕ</li>
+                            <li><code>( )</code> - скобки для группировки</li>
+                        </ul>
+                        <p><strong>Примеры:</strong></p>
+                        <ul>
+                            <li><code>машинное обучение</code> - поиск по обоим словам</li>
+                            <li><code>(красный || синий) автомобиль</code> - красный или синий автомобиль</li>
+                            <li><code>программирование !java</code> - программирование, но не java</li>
+                        </ul>
+                    </div>
+                </form>
+            </div>
+
+            <div class="api-info">
+                <h3><i class="fas fa-code"></i> API доступ</h3>
+                <p>Для программного доступа к поиску используйте:</p>
+                <code>GET /api/search?q=запрос&limit=10&offset=0</code>
+                <p><a href="/api/stats" target="_blank">Статистика системы</a></p>
+            </div>
+        </main>
+
+        <footer>
+            <p>Поисковая система &copy; 2024 - Лабораторные работы по поисковым системам</p>
+            <p>Использует собственные реализации индекса и поиска на C++</p>
+            <p><a href="/health">Проверка работоспособности</a></p>
+        </footer>
+    </div>
+
+    <script>
+        // Автодополнение и подсказки
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.querySelector('input[name="q"]');
+            
+            // Сохранение истории поиска
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    const query = this.value.trim();
+                    if (query) {
+                        // Сохраняем в локальное хранилище
+                        let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                        history.unshift(query);
+                        history = [...new Set(history)].slice(0, 10);
+                        localStorage.setItem('searchHistory', JSON.stringify(history));
+                    }
+                }
+            });
+            
+            // Подсказки при фокусе
+            searchInput.addEventListener('focus', function() {
+                const history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                if (history.length > 0 && !this.value) {
+                    this.placeholder = 'Ранее вы искали: ' + history[0];
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+# Конфигурация поискового робота для ЛР2
+version: "1.0"
+
+# Настройки MongoDB
+mongodb:
+  host: "localhost"
+  port: 27017
+  database: "search_engine_db"
+  collection: "documents"
+  username: ""  # опционально
+  password: ""  # опционально
+  auth_source: "admin"
+
+# Настройки робота
+robot:
+  # Общие параметры
+  max_pages_total: 5000
+  request_timeout: 15
+  user_agent: "SearchBot/1.0 (MIPT Search Engine Course)"
+  respect_robots: false
+  resume_enabled: true
+  update_check_interval: 86400  # 24 часа в секундах
+  
+  # Настройки параллельности
+  max_threads: 4
+  queue_size: 1000
+  
+  # Настройки сайтов
+  sites:
+    rg62:
+      enabled: true
+      name: "RG62.iNFO"
+      base_url: "https://rg62.info"
+      start_urls:
+        - "https://rg62.info/novosti/"
+        - "https://rg62.info/news/"
+        - "https://rg62.info"
+      max_pages: 2000
+      delay: 2.0
+      allowed_domains:
+        - "rg62.info"
+      article_patterns:
+        - "/novosti/"
+        - "/news/"
+        - '/\d{4}/\d{2}/\d{2}/'
+    
+    kp:
+      
+      enabled: true
+      name: "Комсомольская правда"
+      base_url: "https://www.kp.ru"
+      start_urls:
+        - "https://www.kp.ru/rss/"  # RSS лента
+        - "https://m.kp.ru/"        # Мобильная версия
+        - "https://www.kp.ru/daily/" # Старая версия
+        - "https://www.tula.kp.ru/society/"
+      max_pages: 5000
+      delay: 3.0
+      allowed_domains:
+        - "kp.ru"
+        - "m.kp.ru"
+      article_patterns:
+        - '/daily/'
+        - '/news/'
+        - '/article/'
+        - '/\d{7,}/'
+
+# Логирование
+logging:
+  level: "INFO"
+  console_level: "INFO"
+  file_level: "DEBUG"
+  log_file: "logs/crawler.log"
+  max_file_size: 10485760  # 10 MB
+  backup_count: 5
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+# Настройки хранения
+storage:
+  html_compression: true
+  save_raw_html: true
+  max_html_size: 1048576  # 1 MB
+  cleanup_old_days: 30

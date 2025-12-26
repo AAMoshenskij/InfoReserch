@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Результаты поиска: {{ query }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-search"></i> Поисковая система</h1>
+            
+            <form action="/search" method="get" class="search-form-inline">
+                <div class="search-box">
+                    <input type="text" 
+                           name="q" 
+                           placeholder="Введите поисковый запрос..." 
+                           value="{{ query }}"
+                           autocomplete="off"
+                           autofocus>
+                    <button type="submit">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+            
+            <div class="results-info">
+                <p>
+                    <i class="fas fa-clock"></i> 
+                    Найдено результатов: <strong>{{ total_results|default(results|length) }}</strong>
+                    за <strong>{{ "%.3f"|format(query_time) }}</strong> секунд
+                </p>
+                <p><a href="/"><i class="fas fa-home"></i> Новый поиск</a></p>
+            </div>
+        </header>
+
+        <main>
+            {% if query %}
+                <div class="query-display">
+                    <h3>Запрос: <code>{{ query }}</code></h3>
+                    <p class="query-help">
+                        <i class="fas fa-info-circle"></i> 
+                        Используйте операторы: <code>&&</code> (И), <code>||</code> (ИЛИ), <code>!</code> (НЕ), <code>()</code> (скобки)
+                    </p>
+                </div>
+            {% endif %}
+
+            <div class="results-container">
+                {% if results %}
+                    <ol class="results-list">
+                        {% for result in results %}
+                            <li class="result-item">
+                                <h3 class="result-title">
+                                    <a href="{{ result.url }}" target="_blank">{{ result.title }}</a>
+                                </h3>
+                                <p class="result-url">
+                                    <i class="fas fa-link"></i> {{ result.url }}
+                                    <span class="result-id">ID: {{ result.doc_id }}</span>
+                                    <span class="result-score">Релевантность: {{ "%.3f"|format(result.score) }}</span>
+                                </p>
+                                <p class="result-snippet">
+                                    {% if result.snippet %}
+                                        {{ result.snippet }}
+                                    {% else %}
+                                        <em>Фрагмент текста недоступен</em>
+                                    {% endif %}
+                                </p>
+                                <div class="result-actions">
+                                    <a href="{{ result.url }}" target="_blank" class="btn">
+                                        <i class="fas fa-external-link-alt"></i> Открыть
+                                    </a>
+                                    <button class="btn btn-secondary" onclick="copyUrl('{{ result.url }}')">
+                                        <i class="fas fa-copy"></i> Копировать URL
+                                    </button>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ol>
+
+                    <!-- Пагинация -->
+                    {% if total_pages > 1 %}
+                        <div class="pagination">
+                            {% if page > 1 %}
+                                <a href="/search?q={{ query }}&page={{ page - 1 }}" class="page-link">
+                                    <i class="fas fa-chevron-left"></i> Назад
+                                </a>
+                            {% endif %}
+
+                            <span class="page-info">
+                                Страница {{ page }} из {{ total_pages }}
+                            </span>
+
+                            {% if page < total_pages %}
+                                <a href="/search?q={{ query }}&page={{ page + 1 }}" class="page-link">
+                                    Вперед <i class="fas fa-chevron-right"></i>
+                                </a>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="no-results">
+                        <i class="fas fa-search-minus fa-3x"></i>
+                        <h3>По запросу "{{ query }}" ничего не найдено</h3>
+                        <p>Попробуйте:</p>
+                        <ul>
+                            <li>Проверить правильность написания слов</li>
+                            <li>Использовать другие ключевые слова</li>
+                            <li>Упростить запрос</li>
+                            <li>Использовать операторы И, ИЛИ, НЕ для уточнения</li>
+                        </ul>
+                        <a href="/" class="btn btn-primary">
+                            <i class="fas fa-home"></i> Вернуться на главную
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </main>
+
+        <footer>
+            <p>Поисковая система &copy; 2024</p>
+            <p>
+                <a href="/api/search?q={{ query }}&limit=10" target="_blank">JSON API</a> | 
+                <a href="/api/stats" target="_blank">Статистика</a> | 
+                <a href="/health" target="_blank">Состояние системы</a>
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        function copyUrl(url) {
+            navigator.clipboard.writeText(url).then(function() {
+                alert('URL скопирован в буфер обмена');
+            }, function(err) {
+                console.error('Ошибка копирования: ', err);
+            });
+        }
+
+        // Сохранение истории поиска
+        document.addEventListener('DOMContentLoaded', function() {
+            const query = "{{ query }}";
+            if (query) {
+                let history = JSON.parse(localStorage.getItem('searchHistory') || '[]');
+                history.unshift(query);
+                history = [...new Set(history)].slice(0, 10);
+                localStorage.setItem('searchHistory', JSON.stringify(history));
+            }
+        });
+    </script>
+</body>
+</html>
